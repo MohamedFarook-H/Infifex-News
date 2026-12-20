@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report</title>
+<meta name="description" content="Report">
+<link rel="stylesheet" href="assets/css/style.css?v=1.1.0">
+</head>
+<body>
+<header class="site">
+  <div class="site-inner">
+    <a class="brand" href="index.html" id="brand">Farook Reports<small>PDF reports, webpage-a</small></a>
+    <nav class="site-nav">
+      <a class="btn ghost sm" href="index.html">All reports</a>
+      <button class="btn ghost sm" id="shareBtn" type="button">Copy link</button>
+      <button class="btn ghost sm" id="printBtn" type="button">Print</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <article id="article" hidden>
+      <div class="eyebrow" id="eyebrow"></div>
+      <h1 class="title" id="title"></h1>
+      <div class="post-meta" id="meta"></div>
+
+      <div class="pdf-bar" id="pdfBar" hidden>
+        <a class="btn sm" id="pdfLink" href="#" target="_blank" rel="noopener">Download original PDF</a>
+        <span class="small" id="pdfNote"></span>
+      </div>
+
+      <details class="toc" id="tocBox" hidden>
+        <summary>Contents <span class="small muted" id="tocCount"></span></summary>
+        <ol id="tocList"></ol>
+      </details>
+
+      <div class="body" id="body"></div>
+
+      <div class="post-foot">
+        <a class="btn ghost sm" href="index.html">← All reports</a>
+        <button class="btn ghost sm" id="topBtn" type="button">↑ Top</button>
+      </div>
+    </article>
+
+    <div class="empty" id="missing" hidden>
+      <p><strong>Post kidaikkala.</strong></p>
+      <p class="small">URL-la <code>?s=slug</code> sariya irukkaa paarunga. <a href="index.html">Ellaa reports</a></p>
+    </div>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span id="footName"></span>
+    <span>·</span>
+    <a href="index.html">All reports</a>
+    <span style="margin-left:auto" id="buildStamp"></span>
+  </div>
+</footer>
+
+<script src="assets/js/config.js?v=1.1.0"></script>
+<script src="assets/js/site.js?v=1.1.0"></script>
+<script>
+(async function () {
+  var PB = window.PB, cfg = PB.cfg;
+  document.getElementById('brand').firstChild.nodeValue = cfg.siteName;
+  document.getElementById('footName').textContent = cfg.siteName;
+  document.getElementById('buildStamp').textContent = 'v' + cfg.build.version + ' · ' + cfg.build.date;
+  document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
+  document.getElementById('topBtn').addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  document.getElementById('shareBtn').addEventListener('click', async function () {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      document.getElementById('shareBtn').textContent = 'Copied';
+      setTimeout(function () { document.getElementById('shareBtn').textContent = 'Copy link'; }, 1600);
+    } catch (e) { prompt('Copy pannunga:', location.href); }
+  });
+
+  var slug = new URLSearchParams(location.search).get('s');
+  if (!slug) { document.getElementById('missing').hidden = false; return; }
+
+  var post = await PB.loadPost(slug);
+  if (!post || !post.title) { document.getElementById('missing').hidden = false; return; }
+
+  document.title = post.title + ' — ' + cfg.siteName;
+  var desc = document.querySelector('meta[name="description"]');
+  if (desc) desc.setAttribute('content', (post.summary || post.title).slice(0, 160));
+  document.getElementById('eyebrow').textContent = (post.tags && post.tags[0]) || 'Report';
+  document.getElementById('title').textContent = post.title;
+
+  var mins = PB.readingTime(post.blocks);
+  document.getElementById('meta').innerHTML =
+    '<span>' + PB.fmtDate(post.date) + '</span>' +
+    (post.author ? '<span>· ' + PB.esc(post.author) + '</span>' : '') +
+    (post.pages ? '<span>· ' + post.pages + ' pages</span>' : '') +
+    '<span>· ' + mins + ' min read</span>' +
+    (post.local ? '<span class="badge">local draft</span>' : '');
+
+  var blocks = PB.withHeadingIds(post.blocks || []);
+  document.getElementById('body').innerHTML = PB.renderBlocks(blocks);
+
+  var toc = PB.tocFrom(blocks);
+  if (toc.length >= 3) {
+    var box = document.getElementById('tocBox');
+    document.getElementById('tocCount').textContent = toc.length + ' sections';
+    document.getElementById('tocList').innerHTML = toc.map(function (h) {
+      return '<li class="lv' + (h.level || 2) + '"><a href="#' + h.id + '">' + PB.esc(h.text) + '</a></li>';
+    }).join('');
+    box.hidden = false;
+  }
+
+  var bar = document.getElementById('pdfBar');
+  if (post.local) {
+    var rec = await PB.Store.get('pdf:' + slug).catch(function () { return null; });
+    if (rec && rec.blob) {
+      var link = document.getElementById('pdfLink');
+      link.href = URL.createObjectURL(rec.blob);
+      link.textContent = 'Open PDF (' + (rec.name || 'file') + ')';
+      document.getElementById('pdfNote').textContent = 'Local draft — PDF ee browser-la mattum irukku.';
+      bar.hidden = false;
+    }
+  } else if (post.pdf) {
+    var l2 = document.getElementById('pdfLink');
+    l2.href = post.pdf;
+    l2.textContent = 'Download original PDF';
+    var size = post.pdfSize ? (post.pdfSize / 1024 / 1024).toFixed(2) + ' MB' : '';
+    document.getElementById('pdfNote').textContent = 'Original PDF file' + (size ? ' · ' + size : '') + '.';
+    bar.hidden = false;
+  }
+
+  document.getElementById('article').hidden = false;
+})();
+</script>
+</body>
+</html>

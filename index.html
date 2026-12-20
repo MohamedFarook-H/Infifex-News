@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farook Reports</title>
+<meta name="description" content="PDF reports, webpage-a maathi padikkalaam">
+<link rel="stylesheet" href="assets/css/style.css?v=1.1.0">
+</head>
+<body>
+<header class="site">
+  <div class="site-inner">
+    <a class="brand" href="index.html" id="brand">Farook Reports<small id="tagline">PDF reports, webpage-a</small></a>
+    <nav class="site-nav">
+      <a class="btn ghost sm" href="admin.html">Admin</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="hero">
+      <h1 id="heroTitle">Reports</h1>
+      <p id="heroSub">Ellaa PDF report-um webpage-a padikkalaam — download thevai illa.</p>
+    </section>
+
+    <div class="toolbar">
+      <div class="search"><input id="q" type="search" placeholder="Search reports…" aria-label="Search reports"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="posts" id="posts"></div>
+    <div class="empty" id="empty" hidden>
+      <p><strong>Innum post illa.</strong></p>
+      <p class="small">Admin page-la PDF upload panni publish pannunga.</p>
+    </div>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span id="footName">Farook Reports</span>
+    <span>·</span>
+    <span>Built with pdf.js</span>
+    <span style="margin-left:auto" id="buildStamp"></span>
+  </div>
+</footer>
+
+<script src="assets/js/config.js?v=1.1.0"></script>
+<script src="assets/js/site.js?v=1.1.0"></script>
+<script>
+(function () {
+  var PB = window.PB, cfg = PB.cfg;
+  document.title = cfg.siteName;
+  document.getElementById('brand').firstChild.nodeValue = cfg.siteName;
+  document.getElementById('tagline').textContent = cfg.tagline || '';
+  document.getElementById('footName').textContent = cfg.siteName;
+  document.getElementById('heroTitle').textContent = 'Reports';
+  document.getElementById('heroSub').textContent = cfg.tagline || '';
+  document.getElementById('buildStamp').textContent = 'v' + cfg.build.version + ' · ' + cfg.build.date;
+
+  var all = [], activeTag = '';
+
+  function card(p) {
+    var a = document.createElement('a');
+    a.className = 'card';
+    a.href = p.url || ('post.html?s=' + encodeURIComponent(p.slug));
+    var tags = (p.tags || []).map(function (t) { return '<span>' + PB.esc(t) + '</span>'; }).join('');
+    a.innerHTML =
+      '<h2>' + PB.esc(p.title) + '</h2>' +
+      '<div class="meta">' + PB.fmtDate(p.date) +
+        (p.pages ? ' · ' + p.pages + ' pages' : '') +
+        (p.local ? ' · <span class="badge">draft</span>' : '') + '</div>' +
+      (p.summary ? '<p>' + PB.esc(p.summary) + '</p>' : '') +
+      (tags ? '<div class="taglist">' + tags + '</div>' : '');
+    return a;
+  }
+
+  function draw() {
+    var q = document.getElementById('q').value.toLowerCase().trim();
+    var list = all.filter(function (p) {
+      var hay = (p.title + ' ' + (p.summary || '') + ' ' + (p.tags || []).join(' ')).toLowerCase();
+      var okQ = !q || hay.indexOf(q) >= 0;
+      var okT = !activeTag || (p.tags || []).indexOf(activeTag) >= 0;
+      return okQ && okT;
+    });
+    var host = document.getElementById('posts');
+    host.innerHTML = '';
+    list.forEach(function (p) { host.appendChild(card(p)); });
+    document.getElementById('empty').hidden = list.length > 0 || all.length > 0;
+    if (all.length && !list.length) {
+      host.innerHTML = '<p class="muted small">Indha search-ku post illa.</p>';
+    }
+  }
+
+  function chips() {
+    var tags = {};
+    all.forEach(function (p) { (p.tags || []).forEach(function (t) { tags[t] = (tags[t] || 0) + 1; }); });
+    var keys = Object.keys(tags).sort();
+    var host = document.getElementById('chips');
+    host.innerHTML = '';
+    if (!keys.length) return;
+    keys.forEach(function (t) {
+      var b = document.createElement('button');
+      b.className = 'chip' + (activeTag === t ? ' active' : '');
+      b.textContent = t + ' (' + tags[t] + ')';
+      b.addEventListener('click', function () {
+        activeTag = activeTag === t ? '' : t;
+        chips(); draw();
+      });
+      host.appendChild(b);
+    });
+  }
+
+  (async function () {
+    var idx = await PB.loadIndex();
+    all = (idx.posts || []).slice();
+    // local drafts from this browser
+    var drafts = [];
+    try {
+      var keys = JSON.parse(localStorage.getItem('pdfblog.draftIndex') || '[]');
+      for (var i = 0; i < keys.length; i++) {
+        var p = await PB.Store.get('post:' + keys[i]);
+        if (p) { p.local = true; drafts.push(p); }
+      }
+    } catch (e) {}
+    all = drafts.concat(all);
+    all.sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
+    chips(); draw();
+  })();
+
+  document.getElementById('q').addEventListener('input', draw);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — PDF to webpage</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/css/style.css?v=1.1.0">
+</head>
+<body>
+<header class="site">
+  <div class="site-inner">
+    <a class="brand" href="index.html" id="brand">Admin<small>PDF -> webpage</small></a>
+    <nav class="site-nav">
+      <a class="btn ghost sm" href="index.html">Site</a>
+      <button class="btn ghost sm" id="logoutBtn" type="button" data-always="1">Logout</button>
+    </nav>
+  </div>
+</header>
+
+<!-- login gate -->
+<section id="gate" hidden>
+  <form class="gate" id="gateForm">
+    <h1 id="gateTitle">Login</h1>
+    <p id="gateHint"></p>
+    <label class="field">Password
+      <input type="password" id="gatePw" autocomplete="current-password" required>
+    </label>
+    <label class="field" id="gateConfirm">Confirm password
+      <input type="password" id="gatePw2" autocomplete="new-password">
+    </label>
+    <button class="btn" id="gateBtn" type="submit">Login</button>
+  </form>
+</section>
+
+<!-- app -->
+<div class="admin-shell" id="app" hidden>
+  <div class="restore-bar" id="restoreBar" hidden>
+    <span></span>
+    <button class="btn sm" id="restoreYes" type="button" data-always="1">Restore</button>
+    <button class="btn ghost sm" id="restoreNo" type="button" data-always="1">Discard</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="new" type="button">New post</button>
+    <button class="tab" data-tab="posts" type="button">Posts</button>
+    <button class="tab" data-tab="settings" type="button">Settings</button>
+    <button class="tab" data-tab="help" type="button">Help</button>
+  </div>
+
+  <!-- NEW / EDIT -->
+  <section class="panel" data-panel="new">
+    <h3 class="section">1. PDF upload</h3>
+    <div class="drop" id="drop">
+      <strong>PDF file-a inga izhuthu vidunga</strong>
+      <span>illa click panni select pannunga · max 45 MB</span>
+    </div>
+    <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+    <p class="small muted" id="fileName">PDF select pannunga</p>
+
+    <div class="toolbar">
+      <label class="small"><input type="checkbox" id="optImages" checked> Images extract</label>
+      <label class="small"><input type="checkbox" id="optSnapshots"> Ellaa page-um snapshot-um venum</label>
+      <button class="btn" id="convertBtn" type="button" disabled>Convert to webpage</button>
+      <button class="btn ghost" id="newBtn" type="button">Reset</button>
+    </div>
+
+    <div id="progressWrap" hidden>
+      <div class="progress"><div id="bar"></div></div>
+      <p class="small muted" id="progressLabel"></p>
+    </div>
+    <div class="stat-line" id="stats"></div>
+
+    <div id="editor">
+      <h3 class="section">2. Post details <span class="saved-pill" id="savedPill"></span></h3>
+      <label class="field">Title <input type="text" id="mTitle" placeholder="Annual Performance Report 2025"></label>
+      <label class="field">Slug (URL) <input type="text" id="mSlug" placeholder="annual-performance-report-2025"></label>
+      <label class="field">Date <input type="date" id="mDate"></label>
+      <label class="field">Tags (comma separated) <input type="text" id="mTags" placeholder="report, finance, 2025"></label>
+      <label class="field">Summary <textarea id="mSummary" rows="2" placeholder="Short description for the list page"></textarea></label>
+
+      <h3 class="section">3. Content — edit pannalaam</h3>
+      <div id="blocks"></div>
+      <div class="toolbar">
+        <button class="btn ghost sm" data-add="h" type="button" data-always="1">+ Heading</button>
+        <button class="btn ghost sm" data-add="p" type="button" data-always="1">+ Paragraph</button>
+        <button class="btn ghost sm" data-add="ul" type="button" data-always="1">+ List</button>
+        <button class="btn ghost sm" data-add="table" type="button" data-always="1">+ Table</button>
+        <button class="btn ghost sm" data-add="image" type="button" data-always="1">+ Image URL</button>
+      </div>
+
+      <hr class="sep">
+      <h3 class="section">4. Publish</h3>
+      <div class="toolbar">
+        <button class="btn" id="publishBtn" type="button">Publish to GitHub</button>
+        <button class="btn ghost" id="previewBtn" type="button">Preview</button>
+        <button class="btn ghost" id="localBtn" type="button">Save local draft</button>
+        <button class="btn ghost" id="copyBtn" type="button">Copy JSON</button>
+      </div>
+      <p class="small muted">Publish = post JSON + PDF + static page + index.json (siteUrl irundha sitemap &amp; feed) commit aagum. GitHub Pages 1-2 minute-la update aagum. Token Settings tab-la podunga.</p>
+    </div>
+  </section>
+
+  <!-- POSTS -->
+  <section class="panel" data-panel="posts" hidden>
+    <h3 class="section">Posts</h3>
+    <div id="postList"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="panel" data-panel="settings" hidden>
+    <h3 class="section">GitHub repo</h3>
+    <label class="field">Owner (username) <input type="text" id="sOwner" placeholder="farook"></label>
+    <label class="field">Repo name <input type="text" id="sName" placeholder="reports"></label>
+    <label class="field">Branch <input type="text" id="sBranch" placeholder="main"></label>
+    <label class="field">Posts folder <input type="text" id="sPostsDir" placeholder="posts"></label>
+    <label class="field">Site URL (optional — sitemap &amp; feed-kku)
+      <input type="text" id="sSiteUrl" placeholder="https://username.github.io/reports">
+    </label>
+    <label class="field">Fine-grained token (Contents: Read and write)
+      <input type="password" id="sToken" autocomplete="off" placeholder="github_pat_...">
+    </label>
+    <div class="toolbar">
+      <button class="btn" id="sSave" type="button">Save</button>
+      <button class="btn ghost" id="sTest" type="button">Test connection</button>
+      <button class="btn ghost danger" id="sClearToken" type="button">Remove token</button>
+    </div>
+    <div class="hint">
+      <b>Security note:</b> idhu oru static site (server illa). Password gate ungal browser-la mattum; asal-aana protection = GitHub token. Token-a ee browser-la mattum save panrom (localStorage). Vera device-la irundhu post panna anga thirumba token podunga. Token-a evarukkum anuppaadhinga, repo-la commit pannaadhinga.
+    </div>
+  </section>
+
+  <!-- HELP -->
+  <section class="panel" data-panel="help" hidden>
+    <h3 class="section">Setup — oru thadava mattum</h3>
+    <ol>
+      <li>GitHub-la oru repo create pannunga (public), indha folder-a upload pannunga.</li>
+      <li>Repo Settings -> Pages -> Source: <b>Deploy from a branch</b>, branch <b>main</b>, folder <b>/ (root)</b>. Save.</li>
+      <li>Settings tab-la owner / repo / branch podunga.</li>
+      <li>GitHub -> Settings -> Developer settings -> Personal access tokens -> <b>Fine-grained token</b>:
+        Repository access = ee repo mattum; Permissions -> Contents = <b>Read and write</b>. Token-a Settings-la paste pannunga.</li>
+      <li>PDF upload panni Convert -> edit -> Publish. Site: <code>https://&lt;username&gt;.github.io/&lt;repo&gt;/</code></li>
+    </ol>
+    <h3 class="section">Enna automatic-a nadakkum</h3>
+    <ul class="small">
+      <li>Heading, paragraph, list, table (wrap aana cell-um), embedded image — ellam webpage block-a maarum.</li>
+      <li>2-column PDF: column order sariyaa (left full-a, appuram right) padikkum.</li>
+      <li>Scanned page (text illa): automatic-a page image-a podum, post-la note-um varum.</li>
+      <li>Original PDF <code>posts/assets/&lt;slug&gt;.pdf</code>-la save aagum; post-la download button varum.</li>
+      <li>Static page <code>p/&lt;slug&gt;/index.html</code> generate aagum — Google-la index aagum, share panna og:title varum.</li>
+      <li>Table thappaa irundha block editor-la cell edit / row-column add pannalaam; image replace pannalaam.</li>
+      <li>Edit panradhu automatic-a local-a autosave aagum (browser-la). Ctrl+S = local draft.</li>
+    </ul>
+    <h3 class="section">Tips</h3>
+    <ul class="small">
+      <li>Vector-a irukkura chart (lines/shapes) image-a varadhu — antha page-ku "snapshot" option use pannunga.</li>
+      <li>Romba periya PDF (45 MB mela) GitHub API limit-a thaandum — adhukku PDF-a compress pannunga.</li>
+    </ul>
+  </section>
+</div>
+
+<!-- preview -->
+<div class="preview-modal" id="preview" hidden>
+  <div class="preview-box">
+    <div class="preview-head">
+      <div>
+        <h2 id="previewTitle"></h2>
+        <div class="small muted" id="previewMeta"></div>
+      </div>
+      <button class="btn ghost sm" id="previewClose" type="button" data-always="1">Close</button>
+    </div>
+    <div class="body" id="previewBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Admin</span>
+    <span style="margin-left:auto" id="buildStamp"></span>
+  </div>
+</footer>
+
+<script src="assets/vendor/pdf.min.js?v=3.11.174"></script>
+<script src="assets/js/config.js?v=1.1.0"></script>
+<script src="assets/js/site.js?v=1.1.0"></script>
+<script src="assets/js/converter.js?v=1.1.0"></script>
+<script src="assets/js/admin.js?v=1.1.0"></script>
+<script>
+  if (window.pdfjsLib) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'assets/vendor/pdf.worker.min.js?v=3.11.174';
+  }
+</script>
+</body>
+</html>

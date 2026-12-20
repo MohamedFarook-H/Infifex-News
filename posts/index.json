@@ -1,0 +1,20 @@
+{
+  "posts": [
+    {
+      "slug": "annual-performance-report-2025",
+      "title": "Annual Performance Report 2025",
+      "date": "2026-12-20",
+      "summary": "This report summarises the performance of our division across the calendar year. Revenue grew steadily in every quarter and the team expanded from twelve to nineteen members. We also shipped three new",
+      "tags": [
+        "report",
+        "2025",
+        "finance"
+      ],
+      "pages": 2,
+      "pdf": "posts/assets/annual-performance-report-2025.pdf",
+      "pdfSize": 25114,
+      "url": "p/annual-performance-report-2025/"
+    }
+  ],
+  "updated": "2026-12-20T08:38:03.203Z"
+}
